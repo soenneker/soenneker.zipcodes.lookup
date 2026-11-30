@@ -135,7 +135,7 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         if (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(state))
             return _emptyList;
 
-        string key = BuildCityStateKey(city.Trim(), state.Trim());
+        var key = (city.Trim(), state.Trim());
 
         ZipCodeIndex index = await GetIndex(cancellationToken).NoSync();
         return index.ByCityState.GetValueOrDefault(key, _emptyList);
@@ -169,7 +169,7 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         var byZipCodeCoordinates = new Dictionary<int, ZipCodeCoordinates>();
         var byState = new Dictionary<string, List<ZipCodeInfo>>(StringComparer.OrdinalIgnoreCase);
         var byCity = new Dictionary<string, List<ZipCodeInfo>>(StringComparer.OrdinalIgnoreCase);
-        var byCityState = new Dictionary<string, List<ZipCodeInfo>>(StringComparer.OrdinalIgnoreCase);
+        var byCityState = new Dictionary<(string City, string State), List<ZipCodeInfo>>(CityStateComparer.Instance);
 
         var lineNumber = 0;
 
@@ -202,7 +202,7 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
             byZipCodeCoordinates[zipCode] = new ZipCodeCoordinates(info.Latitude, info.Longitude);
             Add(byState, info.State, info);
             Add(byCity, info.City, info);
-            Add(byCityState, BuildCityStateKey(info.City, info.State), info);
+            Add(byCityState, (info.City, info.State), info);
         }
 
         return new ZipCodeIndex(all.ToArray(), byZipCode.ToFrozenDictionary(), byZipCodeCoordinates.ToFrozenDictionary(), Freeze(byState), Freeze(byCity),
@@ -248,7 +248,7 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         return true;
     }
 
-    private static void Add(Dictionary<string, List<ZipCodeInfo>> dictionary, string key, ZipCodeInfo info)
+    private static void Add<TKey>(Dictionary<TKey, List<ZipCodeInfo>> dictionary, TKey key, ZipCodeInfo info) where TKey : notnull
     {
         if (!dictionary.TryGetValue(key, out List<ZipCodeInfo>? entries))
         {
@@ -259,11 +259,11 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         entries.Add(info);
     }
 
-    private static FrozenDictionary<string, IReadOnlyList<ZipCodeInfo>> Freeze(Dictionary<string, List<ZipCodeInfo>> source)
+    private static FrozenDictionary<TKey, IReadOnlyList<ZipCodeInfo>> Freeze<TKey>(Dictionary<TKey, List<ZipCodeInfo>> source) where TKey : notnull
     {
-        var result = new Dictionary<string, IReadOnlyList<ZipCodeInfo>>(source.Count, source.Comparer);
+        var result = new Dictionary<TKey, IReadOnlyList<ZipCodeInfo>>(source.Count, source.Comparer);
 
-        foreach (KeyValuePair<string, List<ZipCodeInfo>> pair in source)
+        foreach (KeyValuePair<TKey, List<ZipCodeInfo>> pair in source)
         {
             pair.Value.TrimExcess();
             result[pair.Key] = pair.Value;
@@ -272,16 +272,11 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         return result.ToFrozenDictionary(source.Comparer);
     }
 
-    private static string BuildCityStateKey(string city, string state)
-    {
-        return $"{state}\u001F{city}";
-    }
-
     private sealed record ZipCodeIndex(
         IReadOnlyCollection<ZipCodeInfo> All,
         FrozenDictionary<int, ZipCodeInfo> ByZipCode,
         FrozenDictionary<int, ZipCodeCoordinates> ByZipCodeCoordinates,
         FrozenDictionary<string, IReadOnlyList<ZipCodeInfo>> ByState,
         FrozenDictionary<string, IReadOnlyList<ZipCodeInfo>> ByCity,
-        FrozenDictionary<string, IReadOnlyList<ZipCodeInfo>> ByCityState);
+        FrozenDictionary<(string City, string State), IReadOnlyList<ZipCodeInfo>> ByCityState);
 }
