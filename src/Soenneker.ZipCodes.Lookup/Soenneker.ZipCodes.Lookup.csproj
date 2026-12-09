@@ -46,8 +46,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Asyncs.Initializers" Version="11.0.157" />
-        <PackageReference Include="Soenneker.TimeZones.Lookup" Version="11.0.246" PrivateAssets="analyzers;build" />
+        <PackageReference Include="Soenneker.Asyncs.Initializers" Version="11.0.158" />
+        <PackageReference Include="Soenneker.TimeZones.Lookup" Version="11.0.247" PrivateAssets="analyzers;build" />
 <PackageReference Include="Soenneker.ZipCodes.Data.GeoNames" Version="4.0.153" PrivateAssets="analyzers;build" />
     </ItemGroup>
     <ItemGroup>
