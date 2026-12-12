@@ -172,6 +172,8 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         var byCityState = new Dictionary<(string City, string State), List<ZipCodeInfo>>(CityStateComparer.Instance);
 
         var lineNumber = 0;
+        // Reuse across awaits. The extra slot detects rows with more than five columns.
+        var columns = new Range[6];
 
         await using FileStream fileStream = _fileUtil.OpenRead(filePath, log: false);
         using var reader = new StreamReader(fileStream);
@@ -184,7 +186,6 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
                 continue;
 
             ReadOnlySpan<char> lineSpan = line;
-            Span<Range> columns = stackalloc Range[5];
             int columnCount = lineSpan.Split(columns, '\t');
 
             if (columnCount != 5)
@@ -192,7 +193,7 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
 
             ReadOnlySpan<char> zip = lineSpan[columns[0]];
             if (!TryParseZipCode(zip, out int zipCode))
-                throw new InvalidDataException($"Unexpected ZIP code geometry format at line {lineNumber}. ZIP code must be numeric.");
+                throw new InvalidDataException($"Unexpected ZIP code geometry format at line {lineNumber}. ZIP code must contain five digits.");
 
             var info = new ZipCodeInfo(zip.ToString(), lineSpan[columns[1]].ToString(), lineSpan[columns[2]].ToString(),
                 double.Parse(lineSpan[columns[3]], CultureInfo.InvariantCulture), double.Parse(lineSpan[columns[4]], CultureInfo.InvariantCulture));
@@ -227,15 +228,25 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         if (string.IsNullOrWhiteSpace(zipCode))
             return false;
 
-        return TryParseZipCode(zipCode.AsSpan().Trim(), out result);
+        ReadOnlySpan<char> value = zipCode.AsSpan().Trim();
+        if (value.Length == 9 || (value.Length == 10 && value[5] == '-'))
+        {
+            if (value[^4..].ContainsAnyExceptInRange('0', '9'))
+                return false;
+
+            value = value[..5];
+        }
+
+        return TryParseZipCode(value, out result);
     }
 
     private static bool TryParseZipCode(ReadOnlySpan<char> zipCode, out int result)
     {
         result = 0;
-        int length = Math.Min(zipCode.Length, 5);
+        if (zipCode.Length != 5)
+            return false;
 
-        for (var i = 0; i < length; i++)
+        for (var i = 0; i < zipCode.Length; i++)
         {
             char value = zipCode[i];
 

@@ -19,6 +19,25 @@ public sealed class ZipCodeLookupUtilTests : HostedUnitTest
     }
 
     [Test]
+    [Arguments("90210garbage")]
+    [Arguments("90210-123")]
+    [Arguments("90210-123x")]
+    [Arguments("90210x1234")]
+    [Arguments("9021012345")]
+    [Arguments("90210-12345")]
+    public async ValueTask Malformed_suffix_does_not_match(string input, CancellationToken cancellationToken)
+    {
+        (await _util.Exists(input, cancellationToken)).Should().BeFalse();
+        (await _util.Get(input, cancellationToken)).Should().BeNull();
+    }
+
+    [Test]
+    public async ValueTask Compact_zip_plus_four_matches_base_zip(CancellationToken cancellationToken)
+    {
+        (await _util.Get(" 902101234 ", cancellationToken))!.ZipCode.Should().Be("90210");
+    }
+
+    [Test]
     public async ValueTask Get_should_return_zip_code_info(CancellationToken cancellationToken)
     {
         ZipCodeInfo? result = await _util.Get("90210", cancellationToken: cancellationToken);

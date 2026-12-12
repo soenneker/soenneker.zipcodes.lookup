@@ -19,7 +19,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the ZIP code record, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the requested zip Code Info.</returns>
     ValueTask<ZipCodeInfo?> Get(string zipCode, CancellationToken cancellationToken = default);
@@ -27,7 +27,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets whether a ZIP code exists in the lookup data.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>true if gets whether a ZIP code exists in the lookup data; otherwise, false.</returns>
     ValueTask<bool> Exists(string zipCode, CancellationToken cancellationToken = default);
@@ -35,7 +35,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the city for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the text returned by get City.</returns>
     ValueTask<string?> GetCity(string zipCode, CancellationToken cancellationToken = default);
@@ -43,7 +43,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the state or territory abbreviation for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the text returned by get State.</returns>
     ValueTask<string?> GetState(string zipCode, CancellationToken cancellationToken = default);
@@ -51,7 +51,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the latitude for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the requested value.</returns>
     ValueTask<double?> GetLatitude(string zipCode, CancellationToken cancellationToken = default);
@@ -59,7 +59,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the longitude for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the requested value.</returns>
     ValueTask<double?> GetLongitude(string zipCode, CancellationToken cancellationToken = default);
@@ -67,7 +67,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the latitude and longitude for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the requested (double Latitude, double Longitude).</returns>
     ValueTask<(double Latitude, double Longitude)?> GetLatitudeLongitude(string zipCode, CancellationToken cancellationToken = default);
@@ -75,7 +75,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Attempts to get the latitude and longitude for a ZIP code.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the requested zip Code Coordinates.</returns>
     ValueTask<ZipCodeCoordinates?> GetCoordinates(string zipCode, CancellationToken cancellationToken = default);
@@ -83,7 +83,7 @@ public interface IZipCodeLookupUtil
     /// <summary>
     /// Gets the IANA time zone identifier for a ZIP code, if present.
     /// </summary>
-    /// <param name="zipCode">ZIP code to look up.</param>
+    /// <param name="zipCode">Five-digit ZIP code or ZIP+4, with or without the hyphen.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task whose result is the text returned by get Time Zone ID.</returns>
     ValueTask<string?> GetTimeZoneId(string zipCode, CancellationToken cancellationToken = default);
