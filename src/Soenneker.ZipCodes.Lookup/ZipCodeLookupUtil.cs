@@ -223,10 +223,11 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
     {
         result = 0;
 
-        if (string.IsNullOrWhiteSpace(zipCode))
-            return false;
+        ReadOnlySpan<char> value = zipCode.AsSpan();
+        if (value.Length == 5)
+            return TryParseZipCode(value, out result);
 
-        ReadOnlySpan<char> value = zipCode.AsSpan().Trim();
+        value = value.Trim();
         if (value.Length == 9 || (value.Length == 10 && value[5] == '-'))
         {
             if (value[^4..].ContainsAnyExceptInRange('0', '9'))
