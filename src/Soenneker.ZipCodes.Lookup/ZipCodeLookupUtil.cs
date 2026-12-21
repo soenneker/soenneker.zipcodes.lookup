@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -142,8 +143,8 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
 
     private ValueTask<ZipCodeIndex> GetIndex(CancellationToken cancellationToken)
     {
-        if (_index != null)
-            return new ValueTask<ZipCodeIndex>(_index);
+        if (_index is { } index)
+            return new ValueTask<ZipCodeIndex>(index);
 
         return GetIndexSlow(cancellationToken);
     }
@@ -177,14 +178,16 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         await using FileStream fileStream = _fileUtil.OpenRead(filePath, log: false);
         using var reader = new StreamReader(fileStream);
 
-        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        using var rows = new ZipCodeRowReader(reader);
+        while (await rows.Read(cancellationToken) is { } line)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             lineNumber++;
 
-            if (string.IsNullOrWhiteSpace(line))
+            if (line.Span.IsWhiteSpace())
                 continue;
 
-            ReadOnlySpan<char> lineSpan = line;
+            ReadOnlySpan<char> lineSpan = line.Span;
             int columnCount = lineSpan.Split(columns, '\t');
 
             if (columnCount != 5)
@@ -268,13 +271,8 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
 
     private static void Add<TKey>(Dictionary<TKey, List<ZipCodeInfo>> dictionary, TKey key, ZipCodeInfo info) where TKey : notnull
     {
-        if (!dictionary.TryGetValue(key, out List<ZipCodeInfo>? entries))
-        {
-            entries = new List<ZipCodeInfo>(1);
-            dictionary[key] = entries;
-        }
-
-        entries.Add(info);
+        ref List<ZipCodeInfo>? entries = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out _);
+        (entries ??= new List<ZipCodeInfo>(1)).Add(info);
     }
 
     private static FrozenDictionary<TKey, List<ZipCodeInfo>> Freeze<TKey>(Dictionary<TKey, List<ZipCodeInfo>> source) where TKey : notnull
