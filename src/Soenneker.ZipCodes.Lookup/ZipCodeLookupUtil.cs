@@ -130,15 +130,31 @@ public sealed class ZipCodeLookupUtil : IZipCodeLookupUtil
         return index.ByCity.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(city.AsSpan().Trim(), out var items) ? items : _emptyList;
     }
 
-    public async ValueTask<IReadOnlyList<ZipCodeInfo>> GetByCityAndState(string city, string state, CancellationToken cancellationToken = default)
+    public ValueTask<IReadOnlyList<ZipCodeInfo>> GetByCityAndState(string city, string state, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(state))
-            return _emptyList;
+            return new ValueTask<IReadOnlyList<ZipCodeInfo>>(_emptyList);
 
-        var key = (city.Trim(), state.Trim());
+        if (_index is { } index)
+            return new ValueTask<IReadOnlyList<ZipCodeInfo>>(FindCityState(index, city, state));
 
+        return LoadCityState(city, state, cancellationToken);
+    }
+
+    private async ValueTask<IReadOnlyList<ZipCodeInfo>> LoadCityState(string city, string state, CancellationToken cancellationToken)
+    {
         ZipCodeIndex index = await GetIndex(cancellationToken).NoSync();
-        return index.ByCityState.TryGetValue(key, out var items) ? items : _emptyList;
+        return FindCityState(index, city, state);
+    }
+
+    private static IReadOnlyList<ZipCodeInfo> FindCityState(ZipCodeIndex index, string city, string state)
+    {
+        if (!char.IsWhiteSpace(city[0]) && !char.IsWhiteSpace(city[^1]) && !char.IsWhiteSpace(state[0]) && !char.IsWhiteSpace(state[^1]))
+            return index.ByCityState.TryGetValue((city, state), out var exact) ? exact : _emptyList;
+
+        var lookup = index.ByCityState.GetAlternateLookup<CityStateKey>();
+        var key = new CityStateKey(city.AsSpan().Trim(), state.AsSpan().Trim());
+        return lookup.TryGetValue(key, out var items) ? items : _emptyList;
     }
 
     private ValueTask<ZipCodeIndex> GetIndex(CancellationToken cancellationToken)

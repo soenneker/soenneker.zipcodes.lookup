@@ -19,6 +19,16 @@ public sealed class ZipCodeLookupUtilTests : HostedUnitTest
     }
 
     [Test]
+    public async ValueTask Padded_city_and_state_match_without_changing_spelling(CancellationToken cancellationToken)
+    {
+        var exact = await _util.GetByCityAndState("Beverly Hills", "CA", cancellationToken);
+        var padded = await _util.GetByCityAndState("\u3000beverly hills  ", "\tca\u00a0", cancellationToken);
+
+        padded.Should().BeSameAs(exact);
+        padded.Should().Contain(x => x.ZipCode == "90210" && x.City == "Beverly Hills");
+    }
+
+    [Test]
     [Arguments("90210garbage")]
     [Arguments("90210-123")]
     [Arguments("90210-123x")]
